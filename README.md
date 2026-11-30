@@ -251,7 +251,7 @@ app/
 eval/              cases, runners, reports
 examples/          transcripts from the final eval
 tests/             unit tests with a scripted model
-docs/              design note, decision log, data-quality report
+docs/              design note, data-quality report
 ```
 
 ## Known limitations
@@ -276,6 +276,5 @@ docs/              design note, decision log, data-quality report
 
 ## Documents
 
-[Design note](docs/ARCHITECTURE.md) · [Decision log](docs/conversation-log.md) ·
-[Data quality](docs/data_quality.md) · [Eval report](eval/report.md) ·
+[Design note](docs/ARCHITECTURE.md) · [Data quality](docs/data_quality.md) · [Eval report](eval/report.md) ·
 [Performance](eval/performance.md) · [Problem statement](PROBLEM_STATEMENT.md)

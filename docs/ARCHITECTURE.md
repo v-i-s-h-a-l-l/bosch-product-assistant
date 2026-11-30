@@ -1,15 +1,15 @@
 # Architecture — Bosch Power Tools Product Assistant
 
-> Design note for the review call. Decisions are traced in [conversation-log.md](conversation-log.md).
+> Design note for the review call.
 
 ## 1. Summary
 
 | Question | Decision |
 |---|---|
 | Is RAG needed? | **Retrieval yes, classic chunk-RAG no.** The catalog is ≈570k tokens, too large for the prompt. Most questions are lookups, filters, comparisons, compatibility and price arithmetic over **structured fields**, so the agent calls **typed tools over a structured store**. Semantic search is one tool among several, used for needs-based discovery. |
-| In memory or DB? | **In-process SQLite** (stdlib, FTS5 for BM25) + an in-memory numpy embedding matrix. 2,261 rows ≈ 4 MB; brute-force cosine over 2,261 vectors is < 1 ms. A vector DB adds operational surface for zero benefit. A repository interface keeps a move to Postgres + pgvector contained. |
+| In memory or DB? | **In-process SQLite** (stdlib, FTS5 for BM25) + an in-memory numpy embedding matrix. 2,261 rows ≈ 10 MB on disk; brute-force cosine over 2,261 vectors is < 1 ms. A vector DB adds operational surface for zero benefit. A repository interface keeps a move to Postgres + pgvector contained. |
 | Embeddings? | **Useful, not essential — measured.** Hybrid BM25 + embeddings (reciprocal-rank fusion). Pure keyword search fails on vocabulary mismatch (e.g. "tile" matches 142 rows, mostly lasers for *tile layout*). **Measured:** recall@5 80% for both BM25 and hybrid, MRR 0.60 vs 0.70 on 20 queries, so embeddings are built but off by default (see README). |
-| Framework? | **None.** A ~150-line custom loop on the OpenAI SDK (Chat Completions). The loop is where the hard limits live (tool cap, timeouts, budget, fallback model, grounding validation). Chat Completions keeps OpenAI-compatible providers (DeepSeek) swappable. |
+| Framework? | **None.** A custom loop of about 200 lines on the OpenAI SDK (Chat Completions). The loop is where the hard limits live (tool cap, timeouts, budget, fallback model, grounding validation). Chat Completions keeps OpenAI-compatible providers (DeepSeek) swappable. |
 
 Core principle: **the LLM decides and words; code computes facts.** Price differences, unit
 conversion, compatibility verdicts, staleness flags, sorting and counts are deterministic tool
@@ -17,11 +17,18 @@ outputs.
 
 ## 2. Data findings that shape the design
 
-See [conversation-log.md § Data findings](conversation-log.md) for the full table (N1–N14). The
-most consequential: duplicate UPCs (N1), non-like-for-like replacements (N2), retailers listed for
-discontinued / coming-soon items (N3), mixed-status kit families (N4), 10-digit SKUs that look like
-phone numbers (N6), UTF-8 characters that break on Windows defaults (N7), and pandas/torch blocked
-on the dev laptop (N13). The ingest step regenerates `docs/data_quality.md` automatically.
+The most consequential findings (codes are referenced below):
+
+- **N1:** some UPCs are shared by more than one product.
+- **N2:** replacements are often not like-for-like.
+- **N3:** discontinued and coming-soon items still list retailers.
+- **N4:** many kit families mix statuses.
+- **N6:** 10-digit SKUs look like phone numbers.
+- **N7:** UTF-8 characters break under Windows default encoding.
+- **N8:** some product types are misspelt.
+- **N13:** pandas and torch are blocked on the development laptop.
+
+The ingest step regenerates [data_quality.md](data_quality.md) with the counts.
 
 ## 3. System overview
 
@@ -185,6 +192,6 @@ app/
 eval/                  cases + runner + report
 examples/              conversation transcripts
 tests/                 unit tests
-docs/                  this note, conversation log, data-quality report
+docs/                  this note, data-quality report
 data/                  catalog CSV (+ generated catalog.db)
 ```
