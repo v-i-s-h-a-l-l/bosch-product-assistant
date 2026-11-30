@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!app/**
+!data/bosch_product_catalog_mock.csv
+**/__pycache__
+**/*.pyc

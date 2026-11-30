@@ -1,0 +1,14 @@
+# secrets
+.env
+# local environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# generated at run time
+logs/
+data/catalog.db
+data/embeddings.npy
+data/embeddings.json
+data/llm_cache/
+eval/results/history/

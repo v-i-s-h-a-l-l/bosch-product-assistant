@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bosch Product Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1>Product Assistant</h1>
+        <p class="subtitle">Bosch · Dremel · RotoZip · CST/berger — answers from the product catalog</p>
+      </div>
+      <div class="actions">
+        <span id="mode" class="mode"></span>
+        <button id="debug-toggle" type="button" class="ghost" hidden>Debug</button>
+        <button id="new-chat" type="button" class="ghost">New chat</button>
+      </div>
+    </header>
+
+    <section id="messages" class="messages" aria-live="polite">
+      <div class="msg assistant">
+        <div class="bubble">
+          <p>Hi! I can help you find Bosch, Dremel, RotoZip and CST/berger products: look up a model
+            number, compare tools, check battery or accessory compatibility, or find something for a job.</p>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button">Drill for light DIY under $150</button>
+          <button class="chip" type="button">Will the GBA18V80C fit my GSR18V-535CN?</button>
+          <button class="chip" type="button">Compare GDR18V-250N and GDR18V-75CN</button>
+          <button class="chip" type="button">Something to cut ceramic tile</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status" class="status" hidden></div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <input id="input" type="text" maxlength="1500" placeholder="Ask about a product, a job, or a model number…" required>
+      <button type="submit">Send</button>
+    </form>
+    <p class="footnote">Prices are MSRP (list price); retailer prices may vary. Catalog data may be out of date.</p>
+  </main>
+
+  <aside id="debug" class="debug" hidden>
+    <h2>Last turn</h2>
+    <pre id="debug-body">No turns yet.</pre>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
