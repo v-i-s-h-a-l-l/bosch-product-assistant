@@ -10,6 +10,7 @@ import csv
 import hashlib
 import json
 import logging
+import math
 import os
 import sqlite3
 from collections import defaultdict
@@ -17,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.catalog.families import family_id, family_name, variant_label
-from app.catalog.models import Product
+from app.catalog.models import ACTIVE, COMING_SOON, DISCONTINUED, OUT_OF_STOCK, Product
 from app.catalog.normalize import (
     normalize_model,
     normalize_power_type,
@@ -81,6 +82,58 @@ def read_rows(csv_path: Path) -> list[dict[str, str]]:
         if missing:
             raise CatalogSchemaError(f"CSV is missing columns: {sorted(missing)}")
         return [{key: (value or "").strip() for key, value in row.items()} for row in reader]
+
+
+class CatalogDataError(ValueError):
+    """The CSV has the right columns but its content looks wrong."""
+
+
+KNOWN_STATUSES = frozenset({ACTIVE, DISCONTINUED, COMING_SOON, OUT_OF_STOCK})
+MIN_SIZE_RATIO = 0.8     # refuse a file with under 80% of the rows currently loaded
+_MAX_REPORTED = 5
+
+
+def current_row_count(db_path: Path) -> int | None:
+    """Rows in the catalog being replaced, or None if there is no readable one."""
+    if not db_path.exists():
+        return None
+    try:
+        con = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+        try:
+            return con.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+
+
+def _valid_price(raw: str) -> bool:
+    try:
+        price = float(raw)
+    except ValueError:
+        return False
+    return math.isfinite(price) and price > 0
+
+
+def check_rows(rows: list[dict[str, str]], previous_count: int | None, allow_shrink: bool = False) -> None:
+    """Stop a broken export (empty, cut off, bad values) from replacing a good catalog."""
+    if not rows:
+        raise CatalogDataError("The CSV has no rows.")
+    problems = []
+    for line, row in enumerate(rows, start=2):  # line 1 is the header
+        if not row["sku"] or not row["model_number"]:
+            problems.append(f"line {line}: missing sku or model_number")
+        if not _valid_price(row["msrp_usd"]):
+            problems.append(f"line {line}: msrp_usd '{row['msrp_usd']}' is not a positive number")
+        if row["status"] not in KNOWN_STATUSES:
+            problems.append(f"line {line}: unknown status '{row['status']}'")
+    if problems:
+        more = f" (and {len(problems) - _MAX_REPORTED} more)" if len(problems) > _MAX_REPORTED else ""
+        raise CatalogDataError("Bad rows: " + "; ".join(problems[:_MAX_REPORTED]) + more)
+    if previous_count and not allow_shrink and len(rows) < previous_count * MIN_SIZE_RATIO:
+        raise CatalogDataError(
+            f"The CSV has {len(rows)} rows but the current catalog has {previous_count}. If the "
+            "removal is intended, run `python -m app.ingest --allow-shrink`.")
 
 
 def _parse_specs(raw: str, model: str) -> dict:

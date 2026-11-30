@@ -59,7 +59,9 @@ class Retriever:
         rankings = [self.catalog.keyword_search(analysis.terms, limit)]
         if self.embeddings is not None:
             rankings.append(self.embeddings.search(query, limit))
-        return reciprocal_rank_fusion(rankings), analysis
+        # An embedding index older than the catalog can name products that no longer exist.
+        fused = reciprocal_rank_fusion(rankings)
+        return {sku: score for sku, score in fused.items() if sku in self.catalog.by_sku}, analysis
 
 
 def reciprocal_rank_fusion(rankings: list[list[tuple[str, float]]]) -> dict[str, float]:

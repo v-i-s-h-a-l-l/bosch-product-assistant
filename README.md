@@ -46,7 +46,7 @@ python run.py serve          # web chat at http://127.0.0.1:8000
 | Command | Does |
 |---|---|
 | `python run.py chat` | Terminal chat (`/new`, `/debug`, `/quit`) |
-| `python run.py test` | 90 unit tests, no API key needed |
+| `python run.py test` | 99 unit tests, no API key needed |
 | `python run.py ingest` | Rebuild the catalog database and data-quality report |
 | `python run.py eval --transcripts` | Agent eval (uses API credit, capped by `--max-cost`) |
 | `python -m eval.retrieval [--hybrid]` | Retrieval eval |
@@ -207,10 +207,14 @@ then start it again (with Docker: rebuild the image). There is no live reload.
 |---|---|
 | Prices, statuses, new or removed products | Applied after re-ingest and restart |
 | Re-ingest while the server runs | Windows: fails with "Access is denied", old data stays. Server memory is never updated live |
-| Missing column, duplicate model number, non-numeric price | Ingest fails and the old database is kept |
+| Missing column, duplicate model number | Ingest fails and the old database is kept |
+| Empty file, price not a positive number, unknown status | Ingest refuses and the old database is kept |
+| Under 80% of the current row count | Refused; use `python -m app.ingest --allow-shrink` if intended |
+| Embeddings enabled but not rebuilt | Removed products are skipped; new ones are found by keyword only |
 | New column | Silently ignored |
-| Empty or truncated file, negative price, unknown status | **Accepted without warning** (gap) |
-| Embeddings enabled but not rebuilt after products are removed | **Search tool errors** (gap) |
+
+The size check needs an existing database to compare with, so a fresh Docker build does not have
+it; a file cut off by less than 20% can still get through.
 
 After an update, also rebuild embeddings if enabled, and expect eval cases that quote old prices
 to fail until updated.
@@ -259,12 +263,12 @@ docs/              design note, decision log, data-quality report
 - No timeout while waiting for a model-call slot, and no per-chat lock.
 - Rate-limited requests return a normal response, not HTTP 429.
 - PII redaction is pattern-based and does not catch names.
-- Catalog updates need a restart and lack sanity checks (see above).
+- Catalog updates need a restart; there is no live reload (see above).
 - The support link is a placeholder.
 
 ## Roadmap to production
 
-1. Catalog validation (row-count and value checks) and safe hot reload.
+1. Safe hot reload of the catalog, and a recorded row count for builds with no previous database.
 2. Slot timeout, per-chat lock, 429 responses; Redis for sessions, limits and spend.
 3. CI running tests and evals; linting and type checks; split the agent loop.
 4. Monitoring and alerts; user feedback feeding the eval set; a held-out test set.
