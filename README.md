@@ -277,4 +277,4 @@ docs/              design note, data-quality report
 ## Documents
 
 [Design note](docs/ARCHITECTURE.md) · [Data quality](docs/data_quality.md) · [Eval report](eval/report.md) ·
-[Performance](eval/performance.md) · [Problem statement](PROBLEM_STATEMENT.md)
+[Performance](eval/performance.md)

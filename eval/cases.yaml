@@ -1,4 +1,4 @@
-# Evaluation set: PROBLEM_STATEMENT.md Section 7 scenarios, verified against the catalog.
+# Evaluation set: the assignment's scenarios, verified against the catalog.
 #
 # Each case: id, scenario, turns (user messages), expect (checked on the LAST turn):
 #   type:        acceptable reply types (answer | clarify | dont_know | decline)
