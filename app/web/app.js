@@ -86,7 +86,7 @@ function productCards(products) {
   for (const p of products) {
     const card = document.createElement("div");
     card.className = "card";
-    const rating = p.rating ? ` · ★ ${p.rating} (${p.reviews})` : "";
+    const rating = p.rating ? `★ ${p.rating} (${p.reviews})` : "";
     card.innerHTML = `
       <div class="model">${escapeHtml(p.model_number)}<span class="badge ${BADGES[p.status] || ""}">${escapeHtml(p.status)}</span></div>
       <div class="name">${escapeHtml(p.name)}</div>

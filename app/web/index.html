@@ -4,14 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bosch Product Assistant</title>
+  <meta name="theme-color" content="#0e2a43">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div>
-        <h1>Product Assistant</h1>
-        <p class="subtitle">Bosch · Dremel · RotoZip · CST/berger — answers from the product catalog</p>
+      <div class="identity">
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.1-.5-.5-2.1z"/></svg>
+        </span>
+        <div>
+          <h1>Product Assistant</h1>
+          <p class="subtitle">Bosch · Dremel · RotoZip · CST/berger</p>
+        </div>
       </div>
       <div class="actions">
         <span id="mode" class="mode"></span>
@@ -19,6 +25,7 @@
         <button id="new-chat" type="button" class="ghost">New chat</button>
       </div>
     </header>
+    <div class="stripe" aria-hidden="true"></div>
 
     <section id="messages" class="messages" aria-live="polite">
       <div class="msg assistant">
@@ -38,10 +45,12 @@
     <div id="status" class="status" hidden></div>
 
     <form id="composer" class="composer" autocomplete="off">
-      <input id="input" type="text" maxlength="1500" placeholder="Ask about a product, a job, or a model number…" required>
-      <button type="submit">Send</button>
+      <input id="input" type="text" maxlength="1500" placeholder="Ask about a product, a job, or a model number…" aria-label="Your message" required>
+      <button type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
     </form>
-    <p class="footnote">Prices are MSRP (list price); retailer prices may vary. Catalog data may be out of date.</p>
+    <p class="footnote">Answers come only from the product catalog. Prices are MSRP (list price); retailer prices may vary and data may be out of date.</p>
   </main>
 
   <aside id="debug" class="debug" hidden>
