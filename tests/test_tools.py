@@ -202,3 +202,12 @@ def test_line_laser_filter_covers_every_line_laser_type(run_tool):
         out = run_tool("find_products", filters={"product_type": wanted, "bluetooth": True, "spec_filters": [
             {"key": "beam_color", "op": "contains", "value": "green"}]})
         assert out["total_products"] > 20
+
+
+def test_cap_json_fallback_respects_limit():
+    """Regression: re-escaping quotes in the fallback used to push the result past max_chars."""
+    import json
+    from app.tools.registry import cap_json
+    text = cap_json({"x": '"' * 5000}, 1000)
+    assert len(text) <= 1000
+    json.loads(text)

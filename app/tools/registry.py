@@ -147,6 +147,11 @@ def cap_json(data: dict[str, Any], max_chars: int) -> str:
         data["truncated"] = f"'{key}' shortened to fit; ask for more if needed."
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     if len(text) > max_chars:  # still too big: stay valid JSON
-        text = json.dumps({"truncated": "Result too large; narrow the request.",
-                           "partial": text[: max_chars - 120]}, ensure_ascii=False)
+        raw, keep = text, max_chars - 120
+        while True:  # re-escaping quotes can inflate the slice, so shrink until it fits
+            text = json.dumps({"truncated": "Result too large; narrow the request.",
+                               "partial": raw[:keep]}, ensure_ascii=False)
+            if len(text) <= max_chars or keep <= 0:
+                break
+            keep = int(keep * 0.9)
     return text
