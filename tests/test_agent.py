@@ -216,3 +216,12 @@ def test_client_raises_unavailable_when_all_fail(monkeypatch):
     monkeypatch.setattr(client, "_call", lambda *a: (_ for _ in ()).throw(_rate_limit_error()))
     with pytest.raises(LLMUnavailable):
         client.complete([], [], "auto", None, timeout_s=10)
+
+
+def test_stale_session_id_is_flagged_and_replaced(make_service):
+    service = make_service(None)
+    service.agent = None
+    response = service.handle("GBA18V20", session_id="stale-id")
+    assert response.session_expired and response.session_id != "stale-id"
+    assert not service.handle("GBA18V20", session_id=response.session_id).session_expired
+    assert not service.handle("GBA18V20").session_expired

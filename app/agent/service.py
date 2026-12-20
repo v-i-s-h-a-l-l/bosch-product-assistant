@@ -39,6 +39,7 @@ class ChatResponse:
     suggested_replies: list[str] = field(default_factory=list)
     mode: str = "agent"                       # agent | degraded | guardrail
     retry_after_s: int | None = None
+    session_expired: bool = False             # the client's old chat was gone; this one is new
     debug: dict[str, Any] = field(default_factory=dict)
 
 
@@ -141,6 +142,7 @@ class ChatService:
             products=[self._card(m) for m in reply.products if self.catalog.get(m)],
             suggested_replies=reply.suggested_replies,
             mode=mode,
+            session_expired=session.expired and session.turns == 1,
             debug=trace.to_dict(),
         )
 

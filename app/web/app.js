@@ -172,6 +172,7 @@ function handleEvent(block) {
   if (kind === "error") addMessage("assistant", `<p>${escapeHtml(data.message)}</p>`);
   if (kind === "reply") {
     sessionId = data.session_id;
+    if (data.session_expired) addMessage("assistant", "<p>Your earlier chat timed out, so I'm starting fresh.</p>");
     addMessage("assistant", renderMarkdown(data.message), [productCards(data.products), chips(data.suggested_replies)]);
     if (data.debug) showDebug(data);
   }

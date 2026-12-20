@@ -55,6 +55,7 @@ class Session:
     last_list: list[str] = field(default_factory=list)   # numbered list for "the second one"
     user_text: list[str] = field(default_factory=list)   # redacted user messages (validator allow-list)
     turns: int = 0
+    expired: bool = False                                # client sent an id we no longer know
     last_seen: float = field(default_factory=time.time)
 
     def record_turn(self, user_message: str, answer_message: str, products: list[str]) -> None:
@@ -82,8 +83,8 @@ class SessionStore:
             self._evict()
             if session_id and session_id in self._sessions:
                 session = self._sessions.pop(session_id)
-            else:
-                session = Session(id=session_id or uuid.uuid4().hex)
+            else:  # the server is the only issuer of ids: never adopt one the client made up
+                session = Session(id=uuid.uuid4().hex, expired=bool(session_id))
             session.last_seen = time.time()
             self._sessions[session.id] = session
             return session
