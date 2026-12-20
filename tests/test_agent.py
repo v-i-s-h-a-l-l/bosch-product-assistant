@@ -216,3 +216,38 @@ def test_client_raises_unavailable_when_all_fail(monkeypatch):
     monkeypatch.setattr(client, "_call", lambda *a: (_ for _ in ()).throw(_rate_limit_error()))
     with pytest.raises(LLMUnavailable):
         client.complete([], [], "auto", None, timeout_s=10)
+
+
+def test_stale_session_id_is_flagged_and_replaced(make_service):
+    service = make_service(None)
+    service.agent = None
+    response = service.handle("GBA18V20", session_id="stale-id")
+    assert response.session_expired and response.session_id != "stale-id"
+    assert not service.handle("GBA18V20", session_id=response.session_id).session_expired
+    assert not service.handle("GBA18V20").session_expired
+
+
+def test_concurrent_turns_on_one_session_run_one_at_a_time(make_service):
+    import threading
+    import time
+
+    class SlowLLM(ScriptedLLM):
+        active = peak = 0
+
+        def complete(self, *args, **kwargs):
+            SlowLLM.active += 1
+            SlowLLM.peak = max(SlowLLM.peak, SlowLLM.active)
+            time.sleep(0.1)
+            SlowLLM.active -= 1
+            return super().complete(*args, **kwargs)
+
+    llm = SlowLLM(final("Which one?", type_="clarify"), final("Which one?", type_="clarify"))
+    service = make_service(llm)
+    first_id = service.handle("hello").session_id
+    llm.responses = [final("Which one?", type_="clarify"), final("Which one?", type_="clarify")]
+    threads = [threading.Thread(target=service.handle, args=("hi", first_id)) for _ in range(2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert SlowLLM.peak == 1
+    roles = [m["role"] for m in service.sessions.get(first_id).history]
+    assert roles == ["user", "assistant"] * 3

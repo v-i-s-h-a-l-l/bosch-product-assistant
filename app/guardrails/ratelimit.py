@@ -48,9 +48,23 @@ class RateLimiter:
         self._session: dict[str, TokenBucket] = {}
         self._ip_minute: dict[str, TokenBucket] = {}
         self._ip_day: dict[str, tuple[date, int]] = {}
+        self._calls = 0
+
+    def _prune(self) -> None:
+        """Drop state that no longer limits anything: a bucket idle for a full window has
+        refilled (same as absent), and day counters from earlier days have reset."""
+        now, today = time.monotonic(), date.today()
+        for buckets in (self._session, self._ip_minute):
+            for key in [k for k, b in buckets.items() if now - b.updated >= 60]:
+                del buckets[key]
+        for ip in [ip for ip, (day, _) in self._ip_day.items() if day != today]:
+            del self._ip_day[ip]
 
     def check(self, session_id: str, ip: str) -> Decision:
         with self._lock:
+            self._calls += 1
+            if self._calls % 200 == 0:
+                self._prune()
             day, count = self._ip_day.get(ip, (date.today(), 0))
             if day != date.today():
                 day, count = date.today(), 0

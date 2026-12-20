@@ -39,6 +39,7 @@ class ChatResponse:
     suggested_replies: list[str] = field(default_factory=list)
     mode: str = "agent"                       # agent | degraded | guardrail
     retry_after_s: int | None = None
+    session_expired: bool = False             # the client's old chat was gone; this one is new
     debug: dict[str, Any] = field(default_factory=dict)
 
 
@@ -96,6 +97,10 @@ class ChatService:
     def handle(self, text: str, session_id: str | None = None, client_ip: str = "local",
                on_event: EventSink | None = None) -> ChatResponse:
         session = self.sessions.get(session_id)
+        with session.lock:  # one turn at a time per chat, so history cannot interleave
+            return self._handle(session, text, client_ip, on_event)
+
+    def _handle(self, session, text: str, client_ip: str, on_event: EventSink | None) -> ChatResponse:
         decision = self.rate_limiter.check(session.id, client_ip)
         if not decision.allowed:
             return ChatResponse(session.id, "rate_limited",
@@ -141,6 +146,7 @@ class ChatService:
             products=[self._card(m) for m in reply.products if self.catalog.get(m)],
             suggested_replies=reply.suggested_replies,
             mode=mode,
+            session_expired=session.expired and session.turns == 1,
             debug=trace.to_dict(),
         )
 
