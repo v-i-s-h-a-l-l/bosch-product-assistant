@@ -260,7 +260,7 @@ docs/              design note, data-quality report
   statements. It allows amounts the user typed, so an echoed fake price would pass it.
 - Latency misses the 5 s target on the default model (two sequential model calls).
 - Sessions, rate limits and spend tracking are in memory or a local file: one instance only.
-- No timeout while waiting for a model-call slot, and no per-chat lock.
+- No timeout while waiting for a model-call slot.
 - Rate-limited requests return a normal response, not HTTP 429.
 - PII redaction is pattern-based and does not catch names.
 - Catalog updates need a restart; there is no live reload (see above).

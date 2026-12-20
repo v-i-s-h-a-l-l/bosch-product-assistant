@@ -97,6 +97,10 @@ class ChatService:
     def handle(self, text: str, session_id: str | None = None, client_ip: str = "local",
                on_event: EventSink | None = None) -> ChatResponse:
         session = self.sessions.get(session_id)
+        with session.lock:  # one turn at a time per chat, so history cannot interleave
+            return self._handle(session, text, client_ip, on_event)
+
+    def _handle(self, session, text: str, client_ip: str, on_event: EventSink | None) -> ChatResponse:
         decision = self.rate_limiter.check(session.id, client_ip)
         if not decision.allowed:
             return ChatResponse(session.id, "rate_limited",

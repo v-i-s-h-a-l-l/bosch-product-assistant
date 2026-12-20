@@ -57,6 +57,7 @@ class Session:
     turns: int = 0
     expired: bool = False                                # client sent an id we no longer know
     last_seen: float = field(default_factory=time.time)
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def record_turn(self, user_message: str, answer_message: str, products: list[str]) -> None:
         self.turns += 1
